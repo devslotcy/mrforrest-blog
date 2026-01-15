@@ -1,65 +1,128 @@
-import Image from "next/image";
+/**
+ * Home page - Portal
+ */
 
-export default function Home() {
+import Link from 'next/link';
+import Image from 'next/image';
+import { getPageContent, getFeaturedThinkingTexts } from '@/lib/storage';
+
+export default async function HomePage() {
+  const content = await getPageContent('home');
+  const featuredTexts = await getFeaturedThinkingTexts();
+
   return (
-    <div className="flex min-h-screen items-center justify-center bg-zinc-50 font-sans dark:bg-black">
-      <main className="flex min-h-screen w-full max-w-3xl flex-col items-center justify-between py-32 px-16 bg-white dark:bg-black sm:items-start">
-        <Image
-          className="dark:invert"
-          src="/next.svg"
-          alt="Next.js logo"
-          width={100}
-          height={20}
-          priority
-        />
-        <div className="flex flex-col items-center gap-6 text-center sm:items-start sm:text-left">
-          <h1 className="max-w-xs text-3xl font-semibold leading-10 tracking-tight text-black dark:text-zinc-50">
-            To get started, edit the page.tsx file.
-          </h1>
-          <p className="max-w-md text-lg leading-8 text-zinc-600 dark:text-zinc-400">
-            Looking for a starting point or more instructions? Head over to{" "}
-            <a
-              href="https://vercel.com/templates?framework=next.js&utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Templates
-            </a>{" "}
-            or the{" "}
-            <a
-              href="https://nextjs.org/learn?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-              className="font-medium text-zinc-950 dark:text-zinc-50"
-            >
-              Learning
-            </a>{" "}
-            center.
+    <div className="max-w-5xl mx-auto px-6 py-16">
+      <div className="space-y-16">
+        {/* Hero Section */}
+        <div className="max-w-3xl">
+          <div className="space-y-8">
+            <h1 className="text-5xl font-medium tracking-tight">
+              MH Forrest
+            </h1>
+
+            <div className="prose prose-neutral prose-lg max-w-none">
+              {content?.sections.intro ? (
+                <div dangerouslySetInnerHTML={{ __html: content.sections.intro }} />
+              ) : (
+                <div className="space-y-4 text-neutral-600 leading-relaxed">
+                  <p>
+                    This is a personal portal representing one mind operating across many execution layers.
+                  </p>
+                  <p>
+                    A structured map of domains. A growing library of long-form thinking.
+                  </p>
+                </div>
+              )}
+            </div>
+          </div>
+        </div>
+
+        {/* Orientation Anchor */}
+        <div className="max-w-3xl">
+          <Link
+            href="/domains"
+            className="block text-neutral-600 hover:text-neutral-900 transition-colors"
+          >
+            <h3 className="text-base font-normal leading-relaxed">
+              Viewed through five lenses: Off-Grid Entrepreneurship • Mr AI • Intelligent Idealism • The Meaning of Life • ITZA
+            </h3>
+          </Link>
+        </div>
+
+        {/* Blocacop Notice */}
+        <div className="max-w-3xl">
+          <p className="text-sm text-neutral-600 leading-relaxed">
+            <Link href="/itza#blocacop" className="hover:text-neutral-900 transition-colors">
+              Blocacop — On-chain IP timestamping & proof-of-priority infrastructure — now live
+            </Link>
           </p>
         </div>
-        <div className="flex flex-col gap-4 text-base font-medium sm:flex-row">
-          <a
-            className="flex h-12 w-full items-center justify-center gap-2 rounded-full bg-foreground px-5 text-background transition-colors hover:bg-[#383838] dark:hover:bg-[#ccc] md:w-[158px]"
-            href="https://vercel.com/new?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            <Image
-              className="dark:invert"
-              src="/vercel.svg"
-              alt="Vercel logomark"
-              width={16}
-              height={16}
-            />
-            Deploy Now
-          </a>
-          <a
-            className="flex h-12 w-full items-center justify-center rounded-full border border-solid border-black/[.08] px-5 transition-colors hover:border-transparent hover:bg-black/[.04] dark:border-white/[.145] dark:hover:bg-[#1a1a1a] md:w-[158px]"
-            href="https://nextjs.org/docs?utm_source=create-next-app&utm_medium=appdir-template-tw&utm_campaign=create-next-app"
-            target="_blank"
-            rel="noopener noreferrer"
-          >
-            Documentation
-          </a>
+
+        {/* Curated Featured Items */}
+        {featuredTexts.length > 0 && (
+          <div className="space-y-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {featuredTexts.map((text) => (
+                <Link
+                  key={text.id}
+                  href={`/thinking/${text.slug}`}
+                  className="group block"
+                >
+                  <article className="h-full border border-neutral-200 rounded-lg overflow-hidden hover:border-neutral-400 hover:shadow-md transition-all duration-200">
+                    {/* Image - only shown if exists */}
+                    {text.image && (
+                      <div className="relative w-full h-16 bg-neutral-100 overflow-hidden">
+                        <Image
+                          src={text.image}
+                          alt=""
+                          fill
+                          className="object-cover group-hover:scale-105 transition-transform duration-200"
+                        />
+                      </div>
+                    )}
+
+                    {/* Content */}
+                    <div className="p-5 space-y-3">
+                      <div className="flex items-center gap-2">
+                        <span className="text-xs px-2 py-1 bg-neutral-100 text-neutral-600 rounded-full">
+                          {text.lens}
+                        </span>
+                      </div>
+
+                      <h3 className="font-medium text-lg leading-snug group-hover:text-neutral-600 transition-colors line-clamp-2">
+                        {text.title}
+                      </h3>
+
+                      <p className="text-sm text-neutral-600 leading-relaxed line-clamp-2">
+                        {text.summary}
+                      </p>
+                    </div>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          </div>
+        )}
+
+        {/* Featured Lenses */}
+        <div className="space-y-8">
+          <h2 className="text-2xl font-medium tracking-tight">Explore by Lens</h2>
+
+          <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-4">
+            {['Off-Grid Entrepreneur', 'Mr AI', 'Intelligent Idealism', 'The Meaning of Life', 'ITZA'].map((lens) => (
+              <Link
+                key={lens}
+                href={`/thinking?lens=${encodeURIComponent(lens)}`}
+                className="group p-4 border border-neutral-200 rounded-lg hover:border-neutral-400 hover:bg-neutral-50 transition-all text-center"
+              >
+                <div className="text-sm font-medium text-neutral-700 group-hover:text-neutral-900">
+                  {lens}
+                </div>
+              </Link>
+            ))}
+          </div>
         </div>
-      </main>
+      </div>
     </div>
   );
 }
