@@ -20,7 +20,12 @@ export const authOptions: AuthOptions = {
           return null;
         }
 
-        const user = await authenticateAdmin(credentials.email, credentials.password);
+        const twoFactorToken = (credentials as any).twoFactorToken;
+        const user = await authenticateAdmin(
+          credentials.email,
+          credentials.password,
+          twoFactorToken
+        );
 
         if (user) {
           return {

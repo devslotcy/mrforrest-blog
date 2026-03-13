@@ -27,12 +27,20 @@ export default function AdminHeader() {
             </nav>
           </div>
 
-          <button
-            onClick={() => signOut({ callbackUrl: '/' })}
-            className="text-sm text-neutral-600 hover:text-neutral-900"
-          >
-            Sign Out
-          </button>
+          <div className="flex items-center gap-4">
+            <Link
+              href="/admin/two-factor"
+              className="text-sm text-neutral-600 hover:text-neutral-900"
+            >
+              2FA Settings
+            </Link>
+            <button
+              onClick={() => signOut({ callbackUrl: '/' })}
+              className="text-sm text-neutral-600 hover:text-neutral-900"
+            >
+              Sign Out
+            </button>
+          </div>
         </div>
       </div>
     </header>

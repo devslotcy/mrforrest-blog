@@ -1,0 +1,212 @@
+/**
+ * Home page - Modern & Engaging Portal
+ */
+
+import Link from 'next/link';
+import Image from 'next/image';
+import { getPageContent, getFeaturedThinkingTexts } from '@/lib/storage';
+import { WebsiteJsonLd, PersonJsonLd } from '@/components/JsonLd';
+import type { Metadata } from 'next';
+
+export const metadata: Metadata = {
+  title: 'MH Forrest | Strategic Thinking & Systems Design',
+  description: 'Personal portal of MH Forrest. A structured map of domains and a growing library of long-form thinking on systems, strategy, AI, and execution.',
+  alternates: {
+    canonical: '/',
+  },
+};
+
+export default async function HomePage() {
+  const content = await getPageContent('home');
+  const featuredTexts = await getFeaturedThinkingTexts();
+
+  return (
+    <>
+      <WebsiteJsonLd />
+      <PersonJsonLd />
+
+      {/* Hero Section with Gradient Background */}
+      <div className="relative overflow-hidden">
+        <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 via-white to-purple-50 -z-10" />
+        <div className="absolute inset-0 bg-[url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNjAiIGhlaWdodD0iNjAiIHZpZXdCb3g9IjAgMCA2MCA2MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48ZyBmaWxsPSJub25lIiBmaWxsLXJ1bGU9ImV2ZW5vZGQiPjxwYXRoIGQ9Ik0zNiAxOGMzLjMxNCAwIDYgMi42ODYgNiA2cy0yLjY4NiA2LTYgNi02LTIuNjg2LTYtNiAyLjY4Ni02IDYtNiIgc3Ryb2tlPSIjOTMzNmZkIiBzdHJva2Utb3BhY2l0eT0iLjA1IiBzdHJva2Utd2lkdGg9IjIiLz48L2c+PC9zdmc+')] opacity-40 -z-10" />
+
+        <div className="max-w-7xl mx-auto px-6 py-24 md:py-32">
+          <div className="max-w-4xl mx-auto text-center space-y-8">
+            <div className="inline-flex items-center gap-2 px-4 py-2 rounded-full bg-white/80 backdrop-blur-sm border border-purple-200 shadow-sm">
+              <span className="relative flex h-2 w-2">
+                <span className="animate-ping absolute inline-flex h-full w-full rounded-full bg-purple-400 opacity-75"></span>
+                <span className="relative inline-flex rounded-full h-2 w-2 bg-purple-500"></span>
+              </span>
+              <span className="text-sm font-medium text-purple-900">Now Publishing</span>
+            </div>
+
+            <h1 className="text-5xl md:text-7xl font-bold tracking-tight bg-clip-text text-transparent bg-gradient-to-r from-indigo-600 via-purple-600 to-pink-600">
+              MH Forrest
+            </h1>
+
+            <div className="text-xl md:text-2xl text-neutral-700 leading-relaxed max-w-3xl mx-auto">
+              {content?.sections.intro ? (
+                <div dangerouslySetInnerHTML={{ __html: content.sections.intro }} />
+              ) : (
+                <p>
+                  A personal portal representing one mind operating across many execution layers.
+                  <span className="block mt-2 text-lg text-neutral-600">
+                    A structured map of domains • A growing library of long-form thinking
+                  </span>
+                </p>
+              )}
+            </div>
+
+            <div className="flex flex-wrap gap-4 justify-center pt-4">
+              <Link
+                href="/thinking"
+                className="group px-8 py-4 bg-gradient-to-r from-indigo-600 to-purple-600 text-white rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+              >
+                <span className="flex items-center gap-2">
+                  Explore Thinking
+                  <svg className="w-5 h-5 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
+                  </svg>
+                </span>
+              </Link>
+              <Link
+                href="/domains"
+                className="px-8 py-4 bg-white text-neutral-900 rounded-xl font-semibold shadow-md hover:shadow-lg hover:scale-105 transition-all duration-200 border border-neutral-200"
+              >
+                View Domains
+              </Link>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      {/* Featured Articles Section */}
+      {featuredTexts.length > 0 && (
+        <section className="py-20 bg-white">
+          <div className="max-w-7xl mx-auto px-6">
+            <div className="text-center mb-12">
+              <h2 className="text-3xl md:text-4xl font-bold text-neutral-900 mb-4">
+                Featured Articles
+              </h2>
+              <p className="text-lg text-neutral-600">
+                Hand-picked insights on systems, strategy, and execution
+              </p>
+            </div>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
+              {featuredTexts.map((text, index) => (
+                <Link
+                  key={text.id}
+                  href={`/thinking/${text.slug}`}
+                  className="group relative"
+                  style={{ animationDelay: `${index * 100}ms` }}
+                >
+                  <article className="h-full bg-white border border-neutral-200 rounded-2xl overflow-hidden shadow-sm hover:shadow-2xl transition-all duration-300 hover:-translate-y-2">
+                    {/* Image with Gradient Overlay */}
+                    {text.image ? (
+                      <div className="relative w-full h-56 bg-gradient-to-br from-indigo-100 to-purple-100 overflow-hidden">
+                        <Image
+                          src={text.image}
+                          alt={text.title}
+                          fill
+                          className="object-cover group-hover:scale-110 transition-transform duration-500"
+                        />
+                        <div className="absolute inset-0 bg-gradient-to-t from-black/50 to-transparent" />
+                      </div>
+                    ) : (
+                      <div className="relative w-full h-56 bg-gradient-to-br from-indigo-100 via-purple-100 to-pink-100 flex items-center justify-center">
+                        <div className="text-6xl opacity-20">✦</div>
+                      </div>
+                    )}
+
+                    {/* Content */}
+                    <div className="p-6 space-y-4">
+                      <div className="flex items-center gap-2">
+                        <span className="inline-flex px-3 py-1 text-xs font-semibold rounded-full bg-gradient-to-r from-indigo-100 to-purple-100 text-indigo-700 border border-indigo-200">
+                          {text.lens}
+                        </span>
+                        <span className="text-xs text-neutral-500">5 min read</span>
+                      </div>
+
+                      <h3 className="font-bold text-xl leading-tight text-neutral-900 group-hover:text-indigo-600 transition-colors line-clamp-2">
+                        {text.title}
+                      </h3>
+
+                      <p className="text-neutral-600 leading-relaxed line-clamp-3">
+                        {text.summary}
+                      </p>
+
+                      <div className="pt-2 flex items-center text-indigo-600 font-medium text-sm">
+                        Read more
+                        <svg className="w-4 h-4 ml-1 group-hover:translate-x-1 transition-transform" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                          <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M9 5l7 7-7 7" />
+                        </svg>
+                      </div>
+                    </div>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          </div>
+        </section>
+      )}
+
+      {/* Domains Navigation Section */}
+      <section className="py-20 bg-gradient-to-br from-neutral-50 to-neutral-100">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="text-center mb-12">
+            <h2 className="text-3xl md:text-4xl font-bold text-neutral-900 mb-4">
+              Explore by Domain
+            </h2>
+            <p className="text-lg text-neutral-600">
+              Five recurring lenses through which a single body of work is expressed
+            </p>
+          </div>
+
+          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-5 gap-6">
+            {['Off-Grid Entrepreneur', 'Mr AI', 'Intelligent Idealism', 'The Meaning of Life', 'ITZA'].map((lens, index) => (
+              <Link
+                key={lens}
+                href={`/thinking?lens=${encodeURIComponent(lens)}`}
+                className="group relative p-8 bg-white rounded-2xl border border-neutral-200 hover:border-indigo-300 shadow-sm hover:shadow-xl transition-all duration-300 hover:-translate-y-1"
+                style={{ animationDelay: `${index * 50}ms` }}
+              >
+                <div className="absolute inset-0 bg-gradient-to-br from-indigo-50 to-purple-50 rounded-2xl opacity-0 group-hover:opacity-100 transition-opacity" />
+                <div className="relative">
+                  <div className="text-4xl mb-4">
+                    {index === 0 && '🌱'}
+                    {index === 1 && '🤖'}
+                    {index === 2 && '💡'}
+                    {index === 3 && '🧘'}
+                    {index === 4 && '⚡'}
+                  </div>
+                  <h3 className="font-semibold text-lg text-neutral-900 group-hover:text-indigo-600 transition-colors">
+                    {lens}
+                  </h3>
+                </div>
+              </Link>
+            ))}
+          </div>
+        </div>
+      </section>
+
+      {/* CTA Section */}
+      <section className="py-20 bg-gradient-to-r from-indigo-600 to-purple-600 text-white">
+        <div className="max-w-4xl mx-auto px-6 text-center space-y-8">
+          <h2 className="text-3xl md:text-5xl font-bold">
+            Stay Updated
+          </h2>
+          <p className="text-xl text-indigo-100">
+            New insights on systems, strategy, and execution published regularly
+          </p>
+          <Link
+            href="/thinking"
+            className="inline-block px-8 py-4 bg-white text-indigo-600 rounded-xl font-semibold shadow-lg hover:shadow-xl hover:scale-105 transition-all duration-200"
+          >
+            Browse All Articles
+          </Link>
+        </div>
+      </section>
+    </>
+  );
+}

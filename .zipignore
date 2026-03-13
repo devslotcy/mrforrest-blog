@@ -1,0 +1,81 @@
+# Zip'e dahil ETMEYİN - Gereksiz dosyalar
+
+# Build artifacts (sunucuda tekrar build alınacak)
+.next/
+out/
+
+# Dependencies (sunucuda npm install yapılacak)
+node_modules/
+
+# Environment files (sadece .env.production yüklenecek)
+.env.local
+.env.development
+
+# Data files
+data/
+lib/storage.json.backup
+
+# Git files
+.git/
+.gitignore
+
+# IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS files
+.DS_Store
+Thumbs.db
+
+# Backup files
+*.backup
+*.bak
+*.old
+*_backup.*
+*.zip
+Arşiv.zip
+
+# Documentation (isteğe bağlı - yükleyebilirsin)
+AUDIT-SUMMARY.md
+FRAMEWORK-FIRST-SUMMARY.md
+MODERN-DESIGN-SUMMARY.md
+MYSQL-MIGRATION-COMPLETE.txt
+QUICK-START.md
+README-PRODUCTION.md
+SECURITY-CHECKLIST.md
+SECURITY-REPORT.md
+SERVER-UPLOAD-GUIDE.txt
+SUNUCUYA-YUKLEME-REHBERI.md
+
+# SQL dumps (sadece production-ready-database.sql yeterli)
+mhforrest_clean_dump.sql
+mhforrest_production_dump.sql
+production-data.sql
+setup-database-clean.sql
+setup-database-tables-only.sql
+
+# Scripts (genelde gereksiz)
+scripts/reset-*.ts
+scripts/test-*.ts
+scripts/migrate-*.ts
+scripts/export-*.ts
+app/page.tsx.backup
+
+# Drizzle ORM (kullanmıyorsanız)
+drizzle/
+drizzle.config.ts
+
+# Test files
+coverage/
+*.test.ts
+*.test.tsx
+*.spec.ts
+*.spec.tsx
+
+# Logs
+*.log
+npm-debug.log*
+yarn-debug.log*

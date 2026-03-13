@@ -6,6 +6,7 @@ import Link from 'next/link';
 import Image from 'next/image';
 import { getPageContent, getFeaturedThinkingTexts, getPublishedThinkingTexts } from '@/lib/storage';
 import { WebsiteJsonLd, PersonJsonLd } from '@/components/JsonLd';
+import WorldSelector from '@/components/WorldSelector';
 import type { Metadata } from 'next';
 
 export const metadata: Metadata = {
@@ -40,93 +41,155 @@ export default async function HomePage() {
             <p className="text-lg md:text-xl text-neutral-600 leading-relaxed">
               Strategic systems • Long-form insights • AI development
             </p>
+
+            <WorldSelector />
           </div>
         </div>
       </div>
 
-      {/* Latest Articles */}
-      {articlesToShow.length > 0 && (
-        <section className="py-24 bg-white">
-          <div className="max-w-7xl mx-auto px-6">
-            <div className="flex items-center justify-between mb-12">
-              <div>
-                <h2 className="text-4xl md:text-5xl font-bold text-black mb-2">
-                  Latest Thinking
-                </h2>
-                <p className="text-xl text-neutral-600">
-                  Recent insights and analysis
-                </p>
+      {/* Latest Blog + Sidebar */}
+      <section className="py-16 bg-white">
+        <div className="max-w-7xl mx-auto px-6">
+          <div className="flex gap-12">
+
+            {/* Left: Article List */}
+            <div className="flex-1 min-w-0">
+              {/* Section heading */}
+              <div className="flex items-center gap-3 mb-8">
+                <div className="w-1 h-7 bg-black rounded-full" />
+                <h2 className="text-2xl font-bold text-black">Latest Blog</h2>
               </div>
-              <Link
-                href="/thinking"
-                className="hidden md:inline-flex items-center gap-2 px-6 py-3 border-2 border-black text-black font-semibold hover:bg-black hover:text-white transition-all rounded-lg"
-              >
-                View All
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Link>
-            </div>
 
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
-              {articlesToShow.slice(0, 6).map((text, index) => (
-                <Link
-                  key={text.id}
-                  href={`/thinking/${text.slug}`}
-                  className="group"
-                  style={{ animationDelay: `${index * 100}ms` }}
-                >
-                  <article className="h-full border-2 border-[#888] hover:shadow-2xl transition-all duration-300 hover:-translate-y-2 bg-white rounded-lg">
-                    {text.image ? (
-                      <div className="relative w-full h-56 bg-neutral-100 overflow-hidden">
-                        <Image
-                          src={text.image}
-                          alt={text.title}
-                          fill
-                          className="object-cover transition-all duration-500 group-hover:scale-105"
-                        />
+              <div className="space-y-0">
+                {articlesToShow.slice(0, 5).map((text, index) => (
+                  <Link
+                    key={text.id}
+                    href={`/thinking/${text.slug}`}
+                    className="group block"
+                  >
+                    <article className={`flex gap-5 py-6 ${index < articlesToShow.slice(0, 5).length - 1 ? 'border-b border-neutral-200' : ''}`}>
+                      {/* Thumbnail */}
+                      <div className="flex-shrink-0 w-36 h-24 rounded-lg overflow-hidden bg-neutral-100 relative">
+                        {text.image ? (
+                          <Image
+                            src={text.image}
+                            alt={text.title}
+                            fill
+                            className="object-cover transition-transform duration-300 group-hover:scale-105"
+                          />
+                        ) : (
+                          <div className="w-full h-full bg-neutral-900 flex items-center justify-center">
+                            <span className="text-3xl text-white opacity-20 font-bold">◇</span>
+                          </div>
+                        )}
                       </div>
-                    ) : (
-                      <div className="relative w-full h-56 bg-black flex items-center justify-center">
-                        <div className="text-8xl text-white font-bold opacity-20">◇</div>
-                      </div>
-                    )}
 
-                    <div className="p-6 space-y-4">
-                      <div className="flex items-center gap-3 text-xs">
-                        <span className="px-3 py-1 bg-black text-white font-semibold rounded-lg">
+                      {/* Content */}
+                      <div className="flex-1 min-w-0 space-y-1.5">
+                        <span className="inline-block text-xs font-semibold px-2.5 py-0.5 border border-neutral-300 rounded text-neutral-600">
                           {text.lens}
                         </span>
-                        <span className="text-neutral-500">5 min read</span>
+                        <h3 className="font-bold text-base leading-snug text-black line-clamp-2 group-hover:underline">
+                          {text.title}
+                        </h3>
+                        <p className="text-sm text-neutral-500 leading-relaxed line-clamp-2">
+                          {text.summary}
+                        </p>
+                        <p className="text-xs text-neutral-400">
+                          {new Date(text.createdAt).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
+                        </p>
                       </div>
+                    </article>
+                  </Link>
+                ))}
+              </div>
 
-                      <h3 className="font-bold text-xl leading-tight text-black line-clamp-2 group-hover:underline">
-                        {text.title}
-                      </h3>
+              {articlesToShow.length === 0 && (
+                <p className="text-neutral-500 py-12 text-center">No articles published yet.</p>
+              )}
 
-                      <p className="text-neutral-600 leading-relaxed line-clamp-3">
-                        {text.summary}
-                      </p>
-                    </div>
-                  </article>
+              <div className="mt-8">
+                <Link
+                  href="/thinking"
+                  className="inline-flex items-center gap-2 px-6 py-3 border-2 border-black text-black font-semibold hover:bg-black hover:text-white transition-all rounded-lg text-sm"
+                >
+                  Load more
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M19 9l-7 7-7-7" />
+                  </svg>
                 </Link>
-              ))}
+              </div>
             </div>
 
-            <div className="mt-12 text-center md:hidden">
-              <Link
-                href="/thinking"
-                className="inline-flex items-center gap-2 px-8 py-4 bg-black text-white font-semibold hover:bg-neutral-800 transition-all rounded-lg"
-              >
-                View All Articles
-                <svg className="w-5 h-5" fill="none" viewBox="0 0 24 24" stroke="currentColor">
-                  <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M13 7l5 5m0 0l-5 5m5-5H6" />
-                </svg>
-              </Link>
-            </div>
+            {/* Right: Sidebar */}
+            <aside className="hidden lg:flex flex-col gap-8 w-72 flex-shrink-0">
+
+              {/* Topics */}
+              <div>
+                <h3 className="text-lg font-bold text-black mb-4">Topics</h3>
+                <div className="space-y-1">
+                  {[
+                    { name: 'Off-Grid Entrepreneur', icon: '○' },
+                    { name: 'Mr AI', icon: '◇' },
+                    { name: 'Intelligent Idealism', icon: '△' },
+                    { name: 'The Meaning of Life', icon: '□' },
+                    { name: 'ITZA', icon: '◎' },
+                  ].map((topic) => (
+                    <Link
+                      key={topic.name}
+                      href={`/thinking?lens=${encodeURIComponent(topic.name)}`}
+                      className="flex items-center gap-3 px-4 py-3 rounded-lg hover:bg-neutral-50 transition-colors group"
+                    >
+                      <span className="text-lg text-neutral-400 group-hover:text-black transition-colors">{topic.icon}</span>
+                      <span className="text-sm font-medium text-neutral-700 group-hover:text-black transition-colors">{topic.name}</span>
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-neutral-200" />
+
+              {/* Tags */}
+              <div>
+                <h3 className="text-lg font-bold text-black mb-4">Tags</h3>
+                <div className="flex flex-wrap gap-2">
+                  {['Systems', 'Strategy', 'AI', 'Autonomy', 'Execution', 'Philosophy', 'Off-Grid', 'Music', 'Idealism'].map((tag) => (
+                    <Link
+                      key={tag}
+                      href={`/thinking?q=${encodeURIComponent(tag)}`}
+                      className="px-3 py-1.5 text-xs font-medium border border-neutral-300 rounded-full text-neutral-600 hover:bg-black hover:text-white hover:border-black transition-all"
+                    >
+                      #{tag}
+                    </Link>
+                  ))}
+                </div>
+              </div>
+
+              {/* Divider */}
+              <div className="border-t border-neutral-200" />
+
+              {/* Newsletter */}
+              <div>
+                <h3 className="text-lg font-bold text-black mb-1">Newsletter</h3>
+                <p className="text-sm text-neutral-500 mb-4 leading-relaxed">
+                  Subscribe to be among the first to receive new insights and updates.
+                </p>
+                <Link
+                  href="/contact"
+                  className="w-full flex items-center justify-center gap-2 px-4 py-3 bg-black text-white text-sm font-semibold rounded-lg hover:bg-neutral-800 transition-colors"
+                >
+                  Get in touch
+                  <svg className="w-4 h-4" fill="none" viewBox="0 0 24 24" stroke="currentColor">
+                    <path strokeLinecap="round" strokeLinejoin="round" strokeWidth={2} d="M3 8l7.89 5.26a2 2 0 002.22 0L21 8M5 19h14a2 2 0 002-2V7a2 2 0 00-2-2H5a2 2 0 00-2 2v10a2 2 0 002 2z" />
+                  </svg>
+                </Link>
+              </div>
+
+            </aside>
           </div>
-        </section>
-      )}
+        </div>
+      </section>
 
       {/* Domain Cards - AI Quality Black & White */}
       <section className="py-24 bg-neutral-50">

@@ -1,0 +1,257 @@
+╔══════════════════════════════════════════════════════════════╗
+║          📦 SERVER'A YÜKLEME REHBERİ - mhforrest.com        ║
+╚══════════════════════════════════════════════════════════════╝
+
+🎯 ADIM ADIM YÜKLEME TALİMATI
+══════════════════════════════════════════════════════════════
+
+1️⃣ ADIM 1: DOSYALARI HAZIRLA (Local)
+──────────────────────────────────────────────────────────────
+
+Aşağıdaki dosyaları server'a yükleyeceğiz:
+
+📁 Uygulama Dosyaları:
+  ✓ app/                    (tüm klasör)
+  ✓ components/             (tüm klasör)
+  ✓ lib/                    (tüm klasör)
+  ✓ public/                 (tüm klasör)
+  ✓ scripts/                (tüm klasör)
+  ✓ package.json
+  ✓ package-lock.json
+  ✓ next.config.ts
+  ✓ tsconfig.json
+  ✓ .env.production
+
+📄 SQL Dosyaları (2 tane - ÖNEMLİ!):
+  ✓ setup-database-clean.sql           (Schema + User)
+  ✓ mhforrest_production_dump.sql      (Data)
+
+──────────────────────────────────────────────────────────────
+
+2️⃣ ADIM 2: SERVER'A UPLOAD (Local Terminal)
+──────────────────────────────────────────────────────────────
+
+# Uygulama dosyalarını upload et
+scp -r app components lib public scripts \
+       package.json package-lock.json \
+       next.config.ts tsconfig.json \
+       .env.production \
+       user@your-server-ip:/var/www/mhforrest/
+
+# SQL dosyalarını upload et
+scp setup-database-clean.sql \
+    mhforrest_production_dump.sql \
+    user@your-server-ip:/tmp/
+
+──────────────────────────────────────────────────────────────
+
+3️⃣ ADIM 3: SERVER'A BAĞLAN
+──────────────────────────────────────────────────────────────
+
+ssh user@your-server-ip
+
+──────────────────────────────────────────────────────────────
+
+4️⃣ ADIM 4: MYSQL KURU (Eğer kurulu değilse)
+──────────────────────────────────────────────────────────────
+
+# Ubuntu/Debian
+sudo apt-get update
+sudo apt-get install mysql-server
+
+# Başlat
+sudo systemctl start mysql
+sudo systemctl enable mysql
+
+# Güvenlik ayarları
+sudo mysql_secure_installation
+
+──────────────────────────────────────────────────────────────
+
+5️⃣ ADIM 5: DATABASE OLUŞTUR (SIRAYLA!)
+──────────────────────────────────────────────────────────────
+
+# 1. ÖNCE Schema ve User oluştur
+mysql -u root -p < /tmp/setup-database-clean.sql
+
+# Çıktıda şunu göreceksin:
+# ✅ Database setup completed successfully!
+# admin_users
+# static_pages
+# thinking_texts
+
+# 2. SONRA Data import et
+mysql -u mhforrest_dev -ponedeV1511pq mhforrest_db < /tmp/mhforrest_production_dump.sql
+
+# 3. Kontrol et
+mysql -u mhforrest_dev -ponedeV1511pq mhforrest_db << 'EOSQL'
+SELECT 'Admin' as tbl, COUNT(*) FROM admin_users
+UNION ALL SELECT 'Posts', COUNT(*) FROM thinking_texts
+UNION ALL SELECT 'Pages', COUNT(*) FROM static_pages;
+EOSQL
+
+# Beklenen çıktı:
+# Admin: 1
+# Posts: 3
+# Pages: 5
+
+──────────────────────────────────────────────────────────────
+
+6️⃣ ADIM 6: NODE.JS KURU (Eğer kurulu değilse)
+──────────────────────────────────────────────────────────────
+
+# Node.js 20+ yükle
+curl -fsSL https://deb.nodesource.com/setup_20.x | sudo -E bash -
+sudo apt-get install -y nodejs
+
+# Verify
+node --version  # v20.x.x olmalı
+npm --version
+
+──────────────────────────────────────────────────────────────
+
+7️⃣ ADIM 7: DEPENDENCIES & BUILD
+──────────────────────────────────────────────────────────────
+
+cd /var/www/mhforrest
+
+# Dependencies yükle
+npm ci --production=false
+
+# Build
+npm run build
+
+# Test (optional - Ctrl+C ile çıkabilirsin)
+npm start
+
+──────────────────────────────────────────────────────────────
+
+8️⃣ ADIM 8: PM2 İLE ÇALIŞT
+──────────────────────────────────────────────────────────────
+
+# PM2 yükle
+sudo npm install -g pm2
+
+# Uygulamayı başlat
+cd /var/www/mhforrest
+pm2 start npm --name "mhforrest" -- start
+
+# Auto-start ayarla
+pm2 startup
+# Komutu çalıştır (ekranda gösterecek)
+pm2 save
+
+# Status kontrol
+pm2 status
+
+# Logs
+pm2 logs mhforrest
+
+──────────────────────────────────────────────────────────────
+
+9️⃣ ADIM 9: NGINX REVERSE PROXY
+──────────────────────────────────────────────────────────────
+
+# Nginx yükle
+sudo apt-get install nginx
+
+# Config oluştur
+sudo nano /etc/nginx/sites-available/mhforrest.com
+
+# İçeriği yapıştır:
+---
+server {
+    listen 80;
+    server_name mhforrest.com www.mhforrest.com;
+
+    location / {
+        proxy_pass http://localhost:3000;
+        proxy_http_version 1.1;
+        proxy_set_header Upgrade $http_upgrade;
+        proxy_set_header Connection 'upgrade';
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+        proxy_cache_bypass $http_upgrade;
+    }
+}
+---
+
+# Enable site
+sudo ln -s /etc/nginx/sites-available/mhforrest.com /etc/nginx/sites-enabled/
+sudo nginx -t
+sudo systemctl reload nginx
+
+──────────────────────────────────────────────────────────────
+
+🔟 ADIM 10: SSL (Let's Encrypt)
+──────────────────────────────────────────────────────────────
+
+# Certbot yükle
+sudo apt-get install certbot python3-certbot-nginx
+
+# Certificate al
+sudo certbot --nginx -d mhforrest.com -d www.mhforrest.com
+
+# Auto-renewal test
+sudo certbot renew --dry-run
+
+──────────────────────────────────────────────────────────────
+
+✅ TEST & VERIFY
+──────────────────────────────────────────────────────────────
+
+# Site açılıyor mu?
+curl -I https://mhforrest.com
+
+# Admin login
+https://mhforrest.com/admin/login
+
+# Database
+mysql -u mhforrest_dev -ponedeV1511pq mhforrest_db -e "SELECT email FROM admin_users;"
+
+# PM2
+pm2 status
+
+──────────────────────────────────────────────────────────────
+
+🆘 SORUN ÇÖZME
+──────────────────────────────────────────────────────────────
+
+# Site açılmıyor?
+pm2 logs mhforrest --lines 50
+
+# Database bağlanamıyor?
+mysql -u mhforrest_dev -ponedeV1511pq mhforrest_db
+
+# Nginx hatası?
+sudo nginx -t
+sudo tail -f /var/log/nginx/error.log
+
+# App restart
+pm2 restart mhforrest
+
+──────────────────────────────────────────────────────────────
+
+📝 NOTLAR
+──────────────────────────────────────────────────────────────
+
+✓ SQL dosyası 2 tane - SIRAYLA çalıştır
+✓ setup-database-clean.sql ÖNCE
+✓ mhforrest_production_dump.sql SONRA
+✓ Database credentials .env.production'da
+✓ Admin: matthewhforrest@yahoo.co.uk / Freddy54321$$$$$
+
+══════════════════════════════════════════════════════════════
+
+🎉 BAŞARIYLA TAMAMLANDIĞINDA:
+══════════════════════════════════════════════════════════════
+
+✓ https://mhforrest.com açılıyor
+✓ Admin login çalışıyor  
+✓ Database bağlı
+✓ SSL aktif (A+ rating)
+✓ PM2 çalışıyor
+
+══════════════════════════════════════════════════════════════

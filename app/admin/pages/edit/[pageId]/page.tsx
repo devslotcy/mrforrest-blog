@@ -1,5 +1,5 @@
 /**
- * Admin: Edit static page content
+ * Admin: Edit static page content with Modern Editor
  */
 
 'use client';
@@ -7,6 +7,7 @@
 import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { StaticPageContent } from '@/lib/types';
+import PageEditor from '@/components/admin/PageEditor';
 
 interface PageProps {
   params: Promise<{ pageId: string }>;
@@ -120,66 +121,103 @@ export default function EditPageContent({ params }: PageProps) {
   }
 
   return (
-    <div className="max-w-4xl mx-auto px-6 py-12">
-      <div className="space-y-8">
-        <div>
-          <h1 className="text-2xl font-medium tracking-tight">
-            Edit {config.name} Page
-          </h1>
-          <p className="mt-2 text-sm text-neutral-600">
-            Edit text content. HTML is supported.
-          </p>
-        </div>
-
-        <div className="bg-white border border-neutral-200 rounded-lg p-8">
-          <form onSubmit={handleSubmit} className="space-y-6">
-            {config.fields.map((field) => (
-              <div key={field.key}>
-                <label htmlFor={field.key} className="block text-sm font-medium mb-2">
-                  {field.label}
-                </label>
-                {field.type === 'textarea' ? (
-                  <textarea
-                    id={field.key}
-                    value={sections[field.key] || ''}
-                    onChange={(e) => setSections({ ...sections, [field.key]: e.target.value })}
-                    rows={10}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent font-mono text-sm"
-                  />
-                ) : (
-                  <input
-                    id={field.key}
-                    type="text"
-                    value={sections[field.key] || ''}
-                    onChange={(e) => setSections({ ...sections, [field.key]: e.target.value })}
-                    className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
-                  />
-                )}
+    <div className="min-h-screen bg-neutral-50">
+      <div className="max-w-7xl mx-auto px-6 py-8">
+        <div className="space-y-6">
+          {/* Header */}
+          <div className="bg-white border border-neutral-200 rounded-lg p-6">
+            <div className="flex items-center justify-between">
+              <div>
+                <h1 className="text-2xl font-medium tracking-tight">
+                  Edit {config.name} Page
+                </h1>
+                <p className="mt-1 text-sm text-neutral-600">
+                  Use the modern editor below with live preview, rich text formatting, and content templates.
+                </p>
               </div>
-            ))}
+              <button
+                type="button"
+                onClick={() => router.back()}
+                className="px-4 py-2 text-sm text-neutral-600 hover:text-neutral-900 transition-colors"
+              >
+                ← Back
+              </button>
+            </div>
+          </div>
 
+          {/* Editor Form */}
+          <form onSubmit={handleSubmit} className="space-y-6">
+            <div className="bg-white border border-neutral-200 rounded-lg p-6">
+              <div className="space-y-8">
+                {config.fields.map((field) => (
+                  <div key={field.key}>
+                    {field.type === 'textarea' ? (
+                      <PageEditor
+                        fieldKey={field.key}
+                        label={field.label}
+                        value={sections[field.key] || ''}
+                        onChange={(value) => setSections({ ...sections, [field.key]: value })}
+                      />
+                    ) : (
+                      <div>
+                        <label htmlFor={field.key} className="block text-sm font-medium mb-2">
+                          {field.label}
+                        </label>
+                        <input
+                          id={field.key}
+                          type="text"
+                          value={sections[field.key] || ''}
+                          onChange={(e) => setSections({ ...sections, [field.key]: e.target.value })}
+                          className="w-full px-4 py-2 border border-neutral-300 rounded-lg focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
+                        />
+                      </div>
+                    )}
+                  </div>
+                ))}
+              </div>
+            </div>
+
+            {/* Error Message */}
             {error && (
-              <div className="text-sm text-red-600">
+              <div className="bg-red-50 border border-red-200 rounded-lg p-4 text-sm text-red-600">
                 {error}
               </div>
             )}
 
-            <div className="flex items-center justify-end gap-3 pt-4 border-t border-neutral-200">
-              <button
-                type="button"
-                onClick={() => router.back()}
-                disabled={isSaving}
-                className="px-4 py-2 border border-neutral-300 rounded-md text-sm hover:bg-neutral-50 transition-colors disabled:opacity-50"
-              >
-                Cancel
-              </button>
-              <button
-                type="submit"
-                disabled={isSaving}
-                className="bg-neutral-900 text-white px-4 py-2 rounded-md text-sm hover:bg-neutral-800 transition-colors disabled:opacity-50"
-              >
-                {isSaving ? 'Saving...' : 'Save'}
-              </button>
+            {/* Save Actions */}
+            <div className="bg-white border border-neutral-200 rounded-lg p-6">
+              <div className="flex items-center justify-between">
+                <div className="text-sm text-neutral-600">
+                  {isSaving ? (
+                    <span className="flex items-center gap-2">
+                      <svg className="animate-spin h-4 w-4" viewBox="0 0 24 24">
+                        <circle className="opacity-25" cx="12" cy="12" r="10" stroke="currentColor" strokeWidth="4" fill="none" />
+                        <path className="opacity-75" fill="currentColor" d="M4 12a8 8 0 018-8V0C5.373 0 0 5.373 0 12h4zm2 5.291A7.962 7.962 0 014 12H0c0 3.042 1.135 5.824 3 7.938l3-2.647z" />
+                      </svg>
+                      Saving changes...
+                    </span>
+                  ) : (
+                    'Make sure to save your changes before leaving'
+                  )}
+                </div>
+                <div className="flex items-center gap-3">
+                  <button
+                    type="button"
+                    onClick={() => router.back()}
+                    disabled={isSaving}
+                    className="px-5 py-2.5 border border-neutral-300 rounded-lg text-sm font-medium hover:bg-neutral-50 transition-colors disabled:opacity-50"
+                  >
+                    Cancel
+                  </button>
+                  <button
+                    type="submit"
+                    disabled={isSaving}
+                    className="bg-neutral-900 text-white px-6 py-2.5 rounded-lg text-sm font-medium hover:bg-neutral-800 transition-colors disabled:opacity-50 shadow-sm"
+                  >
+                    {isSaving ? 'Saving...' : 'Save Changes'}
+                  </button>
+                </div>
+              </div>
             </div>
           </form>
         </div>

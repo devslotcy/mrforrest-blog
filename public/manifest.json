@@ -1,0 +1,10 @@
+{
+  "name": "MH Forrest",
+  "short_name": "MH Forrest",
+  "description": "Personal portal of MH Forrest. A structured map of domains and a growing library of long-form thinking.",
+  "start_url": "/",
+  "display": "standalone",
+  "background_color": "#ffffff",
+  "theme_color": "#ffffff",
+  "icons": []
+}

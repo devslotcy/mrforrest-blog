@@ -14,7 +14,11 @@ export async function hashPassword(password: string): Promise<string> {
   return bcrypt.hash(password, 10);
 }
 
-export async function authenticateAdmin(email: string, password: string): Promise<AdminUser | null> {
+export async function authenticateAdmin(
+  email: string,
+  password: string,
+  twoFactorToken?: string
+): Promise<AdminUser | null> {
   const user = await getAdminUser();
 
   if (!user || user.email !== email) {
@@ -23,7 +27,29 @@ export async function authenticateAdmin(email: string, password: string): Promis
 
   const isValid = await verifyPassword(password, user.passwordHash);
 
-  return isValid ? user : null;
+  if (!isValid) {
+    return null;
+  }
+
+  // If 2FA is enabled, require token verification
+  if (user.twoFactorEnabled) {
+    // If no token provided, return null (will be handled by check-2fa endpoint)
+    if (!twoFactorToken) {
+      return null;
+    }
+
+    // Verify the 2FA token
+    const { verifyTwoFactorToken } = await import('./two-factor');
+    const is2FAValid = user.twoFactorSecret
+      ? verifyTwoFactorToken(twoFactorToken, user.twoFactorSecret)
+      : false;
+
+    if (!is2FAValid) {
+      return null;
+    }
+  }
+
+  return user;
 }
 
 /**
@@ -43,6 +69,7 @@ export async function initializeAdminUser(email: string, password: string): Prom
     id: crypto.randomUUID(),
     email,
     passwordHash,
+    twoFactorEnabled: false,
   };
 
   await createAdminUser(user);

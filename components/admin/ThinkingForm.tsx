@@ -1,10 +1,11 @@
 /**
  * Form component for creating/editing thinking texts
+ * Includes automatic SEO suggestions
  */
 
 'use client';
 
-import { useState } from 'react';
+import { useState, useEffect } from 'react';
 import { useRouter } from 'next/navigation';
 import { ThinkingText, Lens } from '@/lib/types';
 import { slugify } from '@/lib/utils';
@@ -20,6 +21,32 @@ const LENSES: Lens[] = [
 interface ThinkingFormProps {
   initialData?: ThinkingText;
   mode: 'create' | 'edit';
+}
+
+// Generate automatic SEO title from title
+function generateSeoTitle(title: string): string {
+  if (!title) return '';
+  // Keep it under 60 chars, add brand if space
+  const maxLength = 60;
+  const brand = ' | MH Forrest';
+  if (title.length + brand.length <= maxLength) {
+    return title + brand;
+  }
+  return title.slice(0, maxLength);
+}
+
+// Generate automatic SEO description from summary
+function generateSeoDescription(summary: string): string {
+  if (!summary) return '';
+  // Keep it under 160 chars
+  const maxLength = 160;
+  if (summary.length <= maxLength) {
+    return summary;
+  }
+  // Truncate at word boundary
+  const truncated = summary.slice(0, maxLength - 3);
+  const lastSpace = truncated.lastIndexOf(' ');
+  return truncated.slice(0, lastSpace) + '...';
 }
 
 export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
@@ -43,6 +70,19 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
     order: initialData?.order || 0,
   });
 
+  // Auto-generate SEO suggestions when title/summary changes
+  const [seoSuggestions, setSeoSuggestions] = useState({
+    title: '',
+    description: '',
+  });
+
+  useEffect(() => {
+    setSeoSuggestions({
+      title: generateSeoTitle(formData.title),
+      description: generateSeoDescription(formData.summary),
+    });
+  }, [formData.title, formData.summary]);
+
   function handleTitleChange(title: string) {
     setFormData((prev) => ({
       ...prev,
@@ -56,6 +96,14 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
       ...prev,
       slug: slugify(slug),
     }));
+  }
+
+  function applySeoSuggestion(field: 'seoTitle' | 'seoDescription') {
+    if (field === 'seoTitle') {
+      setFormData((prev) => ({ ...prev, seoTitle: seoSuggestions.title }));
+    } else {
+      setFormData((prev) => ({ ...prev, seoDescription: seoSuggestions.description }));
+    }
   }
 
   async function handleImageUpload(e: React.ChangeEvent<HTMLInputElement>) {
@@ -116,6 +164,13 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
     setError('');
     setIsLoading(true);
 
+    // Auto-fill SEO fields if empty before submit
+    const dataToSubmit = {
+      ...formData,
+      seoTitle: formData.seoTitle || seoSuggestions.title,
+      seoDescription: formData.seoDescription || seoSuggestions.description,
+    };
+
     try {
       const url = mode === 'create'
         ? '/api/admin/thinking'
@@ -128,7 +183,7 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
         headers: {
           'Content-Type': 'application/json',
         },
-        body: JSON.stringify(formData),
+        body: JSON.stringify(dataToSubmit),
       });
 
       if (!response.ok) {
@@ -168,6 +223,55 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
       setIsLoading(false);
     }
   }
+
+  // SEO score calculation
+  function getSeoScore(): { score: number; tips: string[] } {
+    const tips: string[] = [];
+    let score = 0;
+
+    // Title checks
+    const effectiveTitle = formData.seoTitle || seoSuggestions.title;
+    if (effectiveTitle.length >= 30 && effectiveTitle.length <= 60) {
+      score += 25;
+    } else if (effectiveTitle.length > 0) {
+      score += 10;
+      tips.push('SEO title should be 30-60 characters');
+    } else {
+      tips.push('Add an SEO title');
+    }
+
+    // Description checks
+    const effectiveDesc = formData.seoDescription || seoSuggestions.description;
+    if (effectiveDesc.length >= 120 && effectiveDesc.length <= 160) {
+      score += 25;
+    } else if (effectiveDesc.length > 0) {
+      score += 10;
+      tips.push('SEO description should be 120-160 characters');
+    } else {
+      tips.push('Add an SEO description');
+    }
+
+    // Image check
+    if (formData.image) {
+      score += 25;
+    } else {
+      tips.push('Add a featured image for social sharing');
+    }
+
+    // Summary check
+    if (formData.summary.length >= 100 && formData.summary.length <= 320) {
+      score += 25;
+    } else if (formData.summary.length > 0) {
+      score += 10;
+      tips.push('Summary should be 100-320 characters');
+    } else {
+      tips.push('Add a summary');
+    }
+
+    return { score, tips };
+  }
+
+  const seoScore = getSeoScore();
 
   return (
     <form onSubmit={handleSubmit} className="space-y-6">
@@ -246,11 +350,9 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
           <p className="text-xs text-neutral-600">
             Purpose: clean excerpt for homepage cards + SEO fallback.
           </p>
-          {formData.summary.length > 320 && (
-            <p className="text-xs text-amber-600">
-              ⚠ Summary is {formData.summary.length} characters (recommended: 240–320)
-            </p>
-          )}
+          <p className={`text-xs ${formData.summary.length > 320 ? 'text-amber-600' : formData.summary.length > 0 ? 'text-green-600' : 'text-neutral-500'}`}>
+            {formData.summary.length}/320 characters
+          </p>
         </div>
       </div>
 
@@ -285,7 +387,7 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
                 className="block w-full text-sm text-neutral-600 file:mr-4 file:py-2 file:px-4 file:rounded-md file:border-0 file:text-sm file:font-medium file:bg-neutral-900 file:text-white hover:file:bg-neutral-800 file:cursor-pointer disabled:opacity-50"
               />
               <p className="mt-1 text-xs text-neutral-500">
-                JPEG, PNG, or WebP. Max 5MB. Recommended: 1200x630px
+                JPEG, PNG, or WebP. Max 5MB. Recommended: 1200x630px (for Open Graph)
               </p>
               {isUploading && (
                 <p className="mt-2 text-sm text-neutral-600">Uploading...</p>
@@ -309,8 +411,35 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
         />
       </div>
 
+      {/* SEO Section with Auto-suggestions */}
       <div className="border-t border-neutral-200 pt-6">
-        <h3 className="text-sm font-medium mb-4">SEO Settings (Optional)</h3>
+        <div className="flex items-center justify-between mb-4">
+          <h3 className="text-sm font-medium">SEO Settings</h3>
+          <div className="flex items-center gap-2">
+            <div
+              className={`text-xs px-2 py-1 rounded-full ${
+                seoScore.score >= 75
+                  ? 'bg-green-100 text-green-700'
+                  : seoScore.score >= 50
+                  ? 'bg-yellow-100 text-yellow-700'
+                  : 'bg-red-100 text-red-700'
+              }`}
+            >
+              SEO Score: {seoScore.score}/100
+            </div>
+          </div>
+        </div>
+
+        {seoScore.tips.length > 0 && (
+          <div className="mb-4 p-3 bg-amber-50 border border-amber-200 rounded-md">
+            <p className="text-xs font-medium text-amber-800 mb-1">Tips to improve:</p>
+            <ul className="text-xs text-amber-700 space-y-1">
+              {seoScore.tips.map((tip, i) => (
+                <li key={i}>• {tip}</li>
+              ))}
+            </ul>
+          </div>
+        )}
 
         <div className="space-y-4">
           <div>
@@ -323,11 +452,23 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
               value={formData.seoTitle}
               onChange={(e) => setFormData({ ...formData, seoTitle: e.target.value })}
               maxLength={60}
+              placeholder={seoSuggestions.title}
               className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
             />
-            <p className="mt-1 text-xs text-neutral-500">
-              If empty, will use the title. Max 60 characters.
-            </p>
+            <div className="mt-1 flex items-center justify-between">
+              <p className={`text-xs ${(formData.seoTitle || seoSuggestions.title).length > 60 ? 'text-red-600' : 'text-neutral-500'}`}>
+                {(formData.seoTitle || seoSuggestions.title).length}/60 characters
+              </p>
+              {!formData.seoTitle && seoSuggestions.title && (
+                <button
+                  type="button"
+                  onClick={() => applySeoSuggestion('seoTitle')}
+                  className="text-xs text-blue-600 hover:text-blue-700"
+                >
+                  Use suggestion
+                </button>
+              )}
+            </div>
           </div>
 
           <div>
@@ -340,11 +481,39 @@ export default function ThinkingForm({ initialData, mode }: ThinkingFormProps) {
               onChange={(e) => setFormData({ ...formData, seoDescription: e.target.value })}
               maxLength={160}
               rows={3}
+              placeholder={seoSuggestions.description}
               className="w-full px-3 py-2 border border-neutral-300 rounded-md focus:outline-none focus:ring-2 focus:ring-neutral-900 focus:border-transparent"
             />
-            <p className="mt-1 text-xs text-neutral-500">
-              If empty, will use the summary. Max 160 characters.
-            </p>
+            <div className="mt-1 flex items-center justify-between">
+              <p className={`text-xs ${(formData.seoDescription || seoSuggestions.description).length > 160 ? 'text-red-600' : 'text-neutral-500'}`}>
+                {(formData.seoDescription || seoSuggestions.description).length}/160 characters
+              </p>
+              {!formData.seoDescription && seoSuggestions.description && (
+                <button
+                  type="button"
+                  onClick={() => applySeoSuggestion('seoDescription')}
+                  className="text-xs text-blue-600 hover:text-blue-700"
+                >
+                  Use suggestion
+                </button>
+              )}
+            </div>
+          </div>
+
+          {/* SEO Preview */}
+          <div className="p-4 bg-neutral-50 border border-neutral-200 rounded-md">
+            <p className="text-xs font-medium text-neutral-500 mb-2">Google Search Preview:</p>
+            <div className="space-y-1">
+              <p className="text-blue-700 text-lg leading-tight truncate">
+                {formData.seoTitle || seoSuggestions.title || formData.title || 'Page Title'}
+              </p>
+              <p className="text-green-700 text-sm">
+                mhforrest.com/thinking/{formData.slug || 'your-slug'}
+              </p>
+              <p className="text-sm text-neutral-600 line-clamp-2">
+                {formData.seoDescription || seoSuggestions.description || formData.summary || 'Page description will appear here...'}
+              </p>
+            </div>
           </div>
         </div>
       </div>
